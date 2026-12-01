@@ -16,7 +16,6 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-
 import { Header } from './component/Header';
 import { Navbar } from './component/Navbar';
 
@@ -110,7 +109,6 @@ export default function ProfileScreen() {
           <View className="space-y-2">
             <View className="flex-row items-center justify-between px-1">
               <View className="flex-row items-center gap-1.5">
-                {/* Perbaikan 1: shield-checkmark (Ionicons) */}
                 <Ionicons name="shield-checkmark" size={18} color="#36671c" />
                 <Text className="text-xs font-bold text-on-surface">Layanan Terintegrasi</Text>
               </View>
@@ -186,7 +184,6 @@ export default function ProfileScreen() {
               <Text className="text-[11px] text-on-surface-variant">Cek Terakhir: 12 Feb 2025</Text>
             </View>
 
-            {/* Grid 3 Metrik Vital */}
             <View className="flex-row justify-between gap-2">
               <View className="flex-1 bg-surface-container-lowest rounded-2xl p-3 items-center border border-surface-container-high shadow-sm">
                 <MaterialCommunityIcons name="scale-bathroom" size={20} color="#72796b" />
@@ -197,7 +194,6 @@ export default function ProfileScreen() {
               </View>
 
               <View className="flex-1 bg-surface-container-lowest rounded-2xl p-3 items-center border border-surface-container-high shadow-sm">
-                {/* Perbaikan 2: straighten (MaterialIcons) */}
                 <MaterialIcons name="straighten" size={20} color="#72796b" />
                 <Text className="text-base font-bold text-on-surface mt-1">
                   172<Text className="text-xs font-normal text-on-surface-variant">cm</Text>
@@ -262,7 +258,6 @@ export default function ProfileScreen() {
                 subtitle="Catatan kunjungan, keluhan, dan tindakan"
                 onPress={() => router.push('/home' as any)}
               />
-              {/* Perbaikan 3: local-pharmacy (MaterialIcons) */}
               <MenuItem
                 icon="local-pharmacy"
                 title="Resep & Pengingat Minum Obat"
@@ -389,7 +384,6 @@ export default function ProfileScreen() {
   );
 }
 
-// Helper Sub-Komponent Item Menu
 function MenuItem({
   icon,
   title,

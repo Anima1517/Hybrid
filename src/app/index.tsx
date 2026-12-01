@@ -1,7 +1,9 @@
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { signInWithEmailAndPassword } from 'firebase/auth';
 import { useState } from 'react';
 import {
+  ActivityIndicator,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -12,6 +14,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { auth } from '../../firebaseConfig';
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -20,6 +23,7 @@ export default function LoginScreen() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
   const [feedback, setFeedback] = useState<{ text: string; isError: boolean } | null>(null);
 
   const showBanner = (text: string, isError = false) => {
@@ -29,14 +33,43 @@ export default function LoginScreen() {
     }, 4000);
   };
 
-  const handleLogin = () => {
-    if (!identifier || !password) {
-      showBanner('Silakan lengkapi Email/ID Pasien dan Kata Sandi.', true);
+  const handleLogin = async () => {
+    if (!identifier.trim() || !password) {
+      showBanner('Silakan lengkapi Email dan Kata Sandi.', true);
       return;
     }
-    
-    // Berpindah langsung ke halaman home/beranda
-    router.replace('/home');
+
+    setIsLoading(true);
+    try {
+      // Verifikasi user yang sudah terdaftar di Firebase Authentication
+      await signInWithEmailAndPassword(auth, identifier.trim(), password);
+
+      // Jika berhasil, arahkan ke halaman home
+      router.replace('/home');
+    } catch (error: any) {
+      let errorMessage = 'Terjadi kesalahan saat masuk. Silakan coba lagi.';
+
+      switch (error.code) {
+        case 'auth/invalid-credential':
+        case 'auth/user-not-found':
+        case 'auth/wrong-password':
+          errorMessage = 'Email atau kata sandi salah.';
+          break;
+        case 'auth/invalid-email':
+          errorMessage = 'Format email tidak valid.';
+          break;
+        case 'auth/too-many-requests':
+          errorMessage = 'Terlalu banyak percobaan gagal. Coba lagi beberapa saat.';
+          break;
+        case 'auth/network-request-failed':
+          errorMessage = 'Koneksi internet bermasalah. Periksa jaringan Anda.';
+          break;
+      }
+
+      showBanner(errorMessage, true);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -79,10 +112,10 @@ export default function LoginScreen() {
             {/* Kartu Utama Form */}
             <View className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
               
-              {/* Input Identitas */}
+              {/* Input Email */}
               <View className="mb-4">
                 <Text className="text-xs font-semibold text-gray-700 mb-1">
-                  Email / No. Rekam Medis / Telepon
+                  Email Terdaftar
                 </Text>
                 <View className="relative flex-row items-center">
                   <MaterialCommunityIcons
@@ -93,11 +126,13 @@ export default function LoginScreen() {
                   />
                   <TextInput
                     className="w-full h-12 bg-gray-100 rounded-xl pl-10 pr-4 text-sm text-gray-900"
-                    placeholder="nama@email.com atau ID Pasien"
+                    placeholder="nama@email.com"
                     placeholderTextColor="#9ca3af"
                     value={identifier}
                     onChangeText={setIdentifier}
                     autoCapitalize="none"
+                    keyboardType="email-address"
+                    editable={!isLoading}
                   />
                 </View>
               </View>
@@ -121,6 +156,7 @@ export default function LoginScreen() {
                     secureTextEntry={!showPassword}
                     value={password}
                     onChangeText={setPassword}
+                    editable={!isLoading}
                   />
                   <TouchableOpacity
                     onPress={() => setShowPassword(!showPassword)}
@@ -164,12 +200,21 @@ export default function LoginScreen() {
 
               {/* Tombol Masuk */}
               <TouchableOpacity
-                className="w-full h-12 bg-rose-500 rounded-full flex-row items-center justify-center shadow-md"
+                className={`w-full h-12 rounded-full flex-row items-center justify-center shadow-md ${
+                  isLoading ? 'bg-rose-400' : 'bg-rose-500'
+                }`}
                 activeOpacity={0.8}
                 onPress={handleLogin}
+                disabled={isLoading}
               >
-                <Text className="text-sm font-bold text-white mr-2">Masuk Sekarang</Text>
-                <Feather name="arrow-right" size={18} color="#FFFFFF" />
+                {isLoading ? (
+                  <ActivityIndicator color="#FFFFFF" />
+                ) : (
+                  <>
+                    <Text className="text-sm font-bold text-white mr-2">Masuk Sekarang</Text>
+                    <Feather name="arrow-right" size={18} color="#FFFFFF" />
+                  </>
+                )}
               </TouchableOpacity>
 
               {/* Pemisah */}
@@ -220,22 +265,22 @@ export default function LoginScreen() {
                 </View>
               )}
 
-                {/* Bagian Bawah: Tombol ke Register */}
-                <View className="flex-row justify-center items-center mt-6">
-                  <Text className="text-sm text-gray-600">Belum punya akun?</Text>
-                  <TouchableOpacity 
-                    onPress={() => {
-                      showBanner('Mengarahkan ke pendaftaran...');
-                      router.push('/register' as any);
-                    }}
-                    activeOpacity={0.7}
-                  >
-                    <Text className="text-sm font-bold text-rose-600 ml-1">
-                      Daftar Akun Baru
-                    </Text>
-                  </TouchableOpacity>
-                </View>
+              {/* Bagian Bawah: Tombol ke Register */}
+              <View className="flex-row justify-center items-center mt-6">
+                <Text className="text-sm text-gray-600">Belum punya akun?</Text>
+                <TouchableOpacity 
+                  onPress={() => {
+                    showBanner('Mengarahkan ke pendaftaran...');
+                    router.push('/register' as any);
+                  }}
+                  activeOpacity={0.7}
+                >
+                  <Text className="text-sm font-bold text-rose-600 ml-1">
+                    Daftar Akun Baru
+                  </Text>
+                </TouchableOpacity>
               </View>
+            </View>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
