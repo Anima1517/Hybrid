@@ -1,17 +1,17 @@
-import React, { useState } from 'react';
+import { Ionicons, MaterialIcons } from '@expo/vector-icons';
+import { useState } from 'react';
 import {
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  Image,
   Alert,
+  Image,
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  View
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import { Header } from './component/Header';
-import { SearchBar } from './component/SearchBar';
 import { Navbar } from './component/Navbar';
+import { SearchBar } from './component/SearchBar';
 import { DOCTORS_DATA } from './data/doctors';
 
 export default function JadwalScreen() {
@@ -30,6 +30,9 @@ export default function JadwalScreen() {
     const matchCat = category === 'Semua' || doc.specialty.includes(category);
     return matchQuery && matchCat;
   });
+
+
+  
 
   return (
     <SafeAreaView className="flex-1 bg-surface">

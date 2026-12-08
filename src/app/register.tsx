@@ -1,16 +1,19 @@
-import React, { useState } from 'react';
+import { FontAwesome5, Ionicons, MaterialIcons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
+import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
+import { useState } from 'react';
 import {
-  View,
+  ActivityIndicator,
+  Alert,
+  Platform,
+  ScrollView,
   Text,
   TextInput,
   TouchableOpacity,
-  ScrollView,
-  Alert,
-  Platform,
+  View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
-import { Ionicons, MaterialIcons, FontAwesome5 } from '@expo/vector-icons';
+import { auth } from '../../firebaseconfig';
 
 export default function RegisterScreen() {
   const router = useRouter();
@@ -27,6 +30,7 @@ export default function RegisterScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [syncSatuSehat, setSyncSatuSehat] = useState(true);
   const [agreeTerms, setAgreeTerms] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
 
   // Helper Pop-up Cross-Platform (Mobile & Web Laptop)
   const showAlert = (title: string, message: string, onOk?: () => void) => {
@@ -38,9 +42,17 @@ export default function RegisterScreen() {
     }
   };
 
-  const handleRegister = () => {
-    if (!fullName || !nik || !phone || !email || !password || !confirmPassword) {
+  const handleRegister = async () => {
+    if (!fullName.trim() || !nik || !phone.trim() || !dob.trim() || !email.trim() || !password || !confirmPassword) {
       showAlert('Perhatian', 'Harap isi semua kolom wajib bertanda (*)');
+      return;
+    }
+    if (nik.length !== 16) {
+      showAlert('Perhatian', 'NIK harus terdiri dari 16 digit angka.');
+      return;
+    }
+    if (password.length < 8) {
+      showAlert('Perhatian', 'Kata sandi minimal harus 8 karakter.');
       return;
     }
     if (password !== confirmPassword) {
@@ -52,9 +64,32 @@ export default function RegisterScreen() {
       return;
     }
 
-    showAlert('Sukses', 'Pendaftaran akun pasien berhasil!', () => {
-      router.replace('/home' as any);
-    });
+    setIsLoading(true);
+    try {
+      const userCredential = await createUserWithEmailAndPassword(auth, email.trim(), password);
+      
+      // Simpan nama lengkap ke profil Firebase Auth
+      await updateProfile(userCredential.user, {
+        displayName: fullName.trim(),
+      });
+
+      showAlert('Sukses', 'Pendaftaran akun pasien berhasil!', () => {
+        router.replace('/home' as any);
+      });
+    } catch (error: any) {
+      // Terjemahkan pesan error umum Firebase agar ramah pengguna
+      let errorMessage = error.message || 'Terjadi kesalahan pada sistem.';
+      if (error.code === 'auth/email-already-in-use') {
+        errorMessage = 'Alamat email ini sudah terdaftar. Silakan gunakan email lain atau masuk.';
+      } else if (error.code === 'auth/invalid-email') {
+        errorMessage = 'Format alamat email tidak valid.';
+      } else if (error.code === 'auth/weak-password') {
+        errorMessage = 'Kata sandi terlalu lemah.';
+      }
+      showAlert('Gagal Mendaftar', errorMessage);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -117,6 +152,7 @@ export default function RegisterScreen() {
                   onChangeText={setFullName}
                   placeholder="Sesuai KTP / Paspor resmi"
                   placeholderTextColor="#72796b"
+                  editable={!isLoading}
                   className="w-full h-12 pl-11 pr-4 bg-surface-container-lowest rounded-2xl text-sm text-on-surface border border-outline-variant focus:border-primary"
                 />
               </View>
@@ -128,7 +164,7 @@ export default function RegisterScreen() {
                 <Text className="text-xs font-medium text-on-surface">
                   Nomor Induk Kependudukan (NIK) <Text className="text-error">*</Text>
                 </Text>
-                <Text className="text-[11px] text-outline">16 Digit</Text>
+                <Text className="text-[11px] text-outline">{nik.length}/16 Digit</Text>
               </View>
               <View className="relative flex-row items-center">
                 <MaterialIcons
@@ -144,6 +180,7 @@ export default function RegisterScreen() {
                   maxLength={16}
                   placeholder="Contoh: 3171xxxxxxxxxxxx"
                   placeholderTextColor="#72796b"
+                  editable={!isLoading}
                   className="w-full h-12 pl-11 pr-4 bg-surface-container-lowest rounded-2xl text-sm text-on-surface border border-outline-variant focus:border-primary tracking-wider"
                 />
               </View>
@@ -167,10 +204,11 @@ export default function RegisterScreen() {
                 </View>
                 <TextInput
                   value={phone}
-                  onChangeText={setPhone}
+                  onChangeText={(val) => setPhone(val.replace(/[^0-9]/g, ''))}
                   keyboardType="phone-pad"
-                  placeholder="812-3456-7890"
+                  placeholder="81234567890"
                   placeholderTextColor="#72796b"
+                  editable={!isLoading}
                   className="w-full h-12 pl-20 pr-4 bg-surface-container-lowest rounded-2xl text-sm text-on-surface border border-outline-variant focus:border-primary"
                 />
               </View>
@@ -197,6 +235,7 @@ export default function RegisterScreen() {
                     onChangeText={setDob}
                     placeholder="YYYY-MM-DD (Contoh: 1998-10-16)"
                     placeholderTextColor="#72796b"
+                    editable={!isLoading}
                     className="w-full h-12 pl-11 pr-4 bg-surface-container-lowest rounded-2xl text-sm text-on-surface border border-outline-variant focus:border-primary"
                   />
                 </View>
@@ -277,6 +316,7 @@ export default function RegisterScreen() {
                   autoCapitalize="none"
                   placeholder="nama@email.com"
                   placeholderTextColor="#72796b"
+                  editable={!isLoading}
                   className="w-full h-12 pl-11 pr-4 bg-surface-container-lowest rounded-2xl text-sm text-on-surface border border-outline-variant focus:border-primary"
                 />
               </View>
@@ -300,6 +340,7 @@ export default function RegisterScreen() {
                   secureTextEntry={!showPassword}
                   placeholder="Buat sandi yang aman"
                   placeholderTextColor="#72796b"
+                  editable={!isLoading}
                   className="w-full h-12 pl-11 pr-11 bg-surface-container-lowest rounded-2xl text-sm text-on-surface border border-outline-variant focus:border-primary"
                 />
                 <TouchableOpacity
@@ -312,11 +353,19 @@ export default function RegisterScreen() {
 
               <View className="flex-row items-center gap-4 pt-1">
                 <View className="flex-row items-center gap-1">
-                  <Ionicons name="checkmark-circle" size={14} color="#4c662e" />
+                  <Ionicons
+                    name={password.length >= 8 ? 'checkmark-circle' : 'ellipse-outline'}
+                    size={14}
+                    color={password.length >= 8 ? '#4c662e' : '#72796b'}
+                  />
                   <Text className="text-[11px] text-secondary">Min. 8 Karakter</Text>
                 </View>
                 <View className="flex-row items-center gap-1">
-                  <Ionicons name="checkmark-circle" size={14} color="#4c662e" />
+                  <Ionicons
+                    name={/[A-Z]/.test(password) && /[0-9]/.test(password) ? 'checkmark-circle' : 'ellipse-outline'}
+                    size={14}
+                    color={/[A-Z]/.test(password) && /[0-9]/.test(password) ? '#4c662e' : '#72796b'}
+                  />
                   <Text className="text-[11px] text-secondary">Huruf Kapital & Angka</Text>
                 </View>
               </View>
@@ -340,6 +389,7 @@ export default function RegisterScreen() {
                   secureTextEntry={!showPassword}
                   placeholder="Ketik ulang kata sandi Anda"
                   placeholderTextColor="#72796b"
+                  editable={!isLoading}
                   className="w-full h-12 pl-11 pr-4 bg-surface-container-lowest rounded-2xl text-sm text-on-surface border border-outline-variant focus:border-primary"
                 />
               </View>
@@ -384,11 +434,18 @@ export default function RegisterScreen() {
             {/* Tombol Utama */}
             <TouchableOpacity
               onPress={handleRegister}
+              disabled={isLoading}
               activeOpacity={0.85}
               className="w-full h-12 rounded-full bg-primary flex-row items-center justify-center gap-2 mt-2 shadow-sm"
             >
-              <Text className="text-on-primary font-semibold text-sm">Daftar Sekarang</Text>
-              <Ionicons name="arrow-forward" size={18} color="#ffffff" />
+              {isLoading ? (
+                <ActivityIndicator color="#ffffff" />
+              ) : (
+                <>
+                  <Text className="text-on-primary font-semibold text-sm">Daftar Sekarang</Text>
+                  <Ionicons name="arrow-forward" size={18} color="#ffffff" />
+                </>
+              )}
             </TouchableOpacity>
 
             {/* SSO */}

@@ -4,11 +4,13 @@ import {
   MaterialIcons,
 } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { signOut } from 'firebase/auth';
 import { useState } from 'react';
 import {
   Alert,
   Image,
   Linking,
+  Platform,
   ScrollView,
   Switch,
   Text,
@@ -16,8 +18,10 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { auth } from '../../firebaseconfig';
 import { Header } from './component/Header';
 import { Navbar } from './component/Navbar';
+
 
 export default function ProfileScreen() {
   const router = useRouter();
@@ -29,19 +33,28 @@ export default function ProfileScreen() {
   const handleCallEmergency = () => {
     Linking.openURL('tel:081234567890');
   };
+// Fungsi Keluar Akun
+  const handleLogout = async () => {
+    const confirmLogout = async () => {
+      try {
+        await signOut(auth);
+        router.replace('/');
+      } catch (error) {
+        console.error('Gagal keluar akun:', error);
+      }
+    };
 
-  // Fungsi Keluar Akun
-  const handleLogout = () => {
-    Alert.alert('Konfirmasi Keluar', 'Apakah Anda yakin ingin keluar dari akun KlinikSehat?', [
-      { text: 'Batal', style: 'cancel' },
-      {
-        text: 'Keluar',
-        style: 'destructive',
-        onPress: () => router.replace('/'),
-      },
-    ]);
+    if (Platform.OS === 'web') {
+      if (window.confirm('Apakah Anda yakin ingin keluar dari akun KlinikSehat?')) {
+        await confirmLogout();
+      }
+    } else {
+      Alert.alert('Konfirmasi Keluar', 'Apakah Anda yakin ingin keluar dari akun KlinikSehat?', [
+        { text: 'Batal', style: 'cancel' },
+        { text: 'Keluar', style: 'destructive', onPress: confirmLogout },
+      ]);
+    }
   };
-
   return (
     <SafeAreaView edges={['top']} className="flex-1 bg-surface">
       {/* 1. Header Reusable */}

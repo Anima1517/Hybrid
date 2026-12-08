@@ -1,7 +1,7 @@
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { signInWithEmailAndPassword } from 'firebase/auth';
-import { useState } from 'react';
+import { onAuthStateChanged, signInWithEmailAndPassword } from 'firebase/auth';
+import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -14,7 +14,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { auth } from '../../firebaseConfig';
+import { auth } from '../../firebaseconfig';
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -24,7 +24,21 @@ export default function LoginScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [checkingSession, setCheckingSession] = useState(true);
   const [feedback, setFeedback] = useState<{ text: string; isError: boolean } | null>(null);
+
+  // Cek apakah user sudah punya sesi login aktif saat aplikasi pertama dibuka
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      if (user) {
+        router.replace('/home');
+      } else {
+        setCheckingSession(false);
+      }
+    });
+
+    return () => unsubscribe();
+  }, []);
 
   const showBanner = (text: string, isError = false) => {
     setFeedback({ text, isError });
@@ -41,10 +55,7 @@ export default function LoginScreen() {
 
     setIsLoading(true);
     try {
-      // Verifikasi user yang sudah terdaftar di Firebase Authentication
       await signInWithEmailAndPassword(auth, identifier.trim(), password);
-
-      // Jika berhasil, arahkan ke halaman home
       router.replace('/home');
     } catch (error: any) {
       let errorMessage = 'Terjadi kesalahan saat masuk. Silakan coba lagi.';
@@ -72,6 +83,16 @@ export default function LoginScreen() {
     }
   };
 
+  // Tampilkan loading saat memeriksa sesi tersimpan agar halaman login tidak berkedip
+  if (checkingSession) {
+    return (
+      <SafeAreaView className="flex-1 bg-gray-50 items-center justify-center">
+        <ActivityIndicator size="large" color="#f43f5e" />
+        <Text className="text-xs text-gray-500 mt-3">Memeriksa sesi akun...</Text>
+      </SafeAreaView>
+    );
+  }
+
   return (
     <SafeAreaView className="flex-1 bg-gray-50">
       <KeyboardAvoidingView
@@ -83,7 +104,6 @@ export default function LoginScreen() {
           showsVerticalScrollIndicator={false}
         >
           <View className="w-full max-w-sm mx-auto pt-4">
-            
             {/* Bagian Logo & Header */}
             <View className="items-center mb-6">
               <View className="w-20 h-20 bg-rose-100 rounded-full items-center justify-center mb-3 shadow-sm">
@@ -111,7 +131,6 @@ export default function LoginScreen() {
 
             {/* Kartu Utama Form */}
             <View className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
-              
               {/* Input Email */}
               <View className="mb-4">
                 <Text className="text-xs font-semibold text-gray-700 mb-1">
@@ -268,7 +287,7 @@ export default function LoginScreen() {
               {/* Bagian Bawah: Tombol ke Register */}
               <View className="flex-row justify-center items-center mt-6">
                 <Text className="text-sm text-gray-600">Belum punya akun?</Text>
-                <TouchableOpacity 
+                <TouchableOpacity
                   onPress={() => {
                     showBanner('Mengarahkan ke pendaftaran...');
                     router.push('/register' as any);
